@@ -386,15 +386,14 @@ public class FilmDbStorage implements FilmStorage {
 
         record UserSimilarity(long userId, double avgDiff, int commonCount) {
         }
-        List<UserSimilarity> similarUsers = new ArrayList<>();
 
+        List<UserSimilarity> similarUsers = new ArrayList<>();
         for (var entry : allRatings.entrySet()) {
             long otherId = entry.getKey();
             if (otherId == userId) {
                 continue;
             }
             Map<Long, Integer> otherRatings = entry.getValue();
-
             int commonCount = 0;
             double diffSum = 0.0;
 
@@ -412,27 +411,50 @@ public class FilmDbStorage implements FilmStorage {
             }
 
             if (commonCount > 0) {
-                similarUsers.add(new UserSimilarity(otherId, diffSum / commonCount, commonCount));
+                double avgDiff = diffSum / commonCount;
+                if (avgDiff <= 4.0) {
+                    similarUsers.add(new UserSimilarity(otherId, avgDiff, commonCount));
+                }
             }
+        }
+
+        if (similarUsers.isEmpty()) {
+            return List.of();
         }
 
         similarUsers.sort(
                 Comparator.comparingDouble(UserSimilarity::avgDiff)
                         .thenComparing(Comparator.comparingInt(UserSimilarity::commonCount).reversed())
+                        .thenComparingLong(UserSimilarity::userId)
         );
 
         List<Long> recommendedIds = List.of();
-        for (UserSimilarity similar : similarUsers) {
-            Map<Long, Integer> candidateRatings = allRatings.get(similar.userId());
-            List<Long> candidates = candidateRatings.entrySet().stream()
-                    .filter(e -> !targetRatings.containsKey(e.getKey()))
-                    .filter(e -> e.getValue() >= 6)
-                    .sorted(Map.Entry.<Long, Integer>comparingByValue().reversed())
-                    .map(Map.Entry::getKey)
-                    .toList();
+        int i = 0;
+        while (i < similarUsers.size()) {
+            UserSimilarity anchor = similarUsers.get(i);
+            Map<Long, Integer> tierCandidates = new HashMap<>();
 
-            if (!candidates.isEmpty()) {
-                recommendedIds = candidates;
+            while (i < similarUsers.size()
+                    && Double.compare(similarUsers.get(i).avgDiff(), anchor.avgDiff()) == 0
+                    && similarUsers.get(i).commonCount() == anchor.commonCount()) {
+
+                Map<Long, Integer> candidateRatings = allRatings.get(similarUsers.get(i).userId());
+                for (var e : candidateRatings.entrySet()) {
+                    Long filmId = e.getKey();
+                    Integer score = e.getValue();
+                    if (!targetRatings.containsKey(filmId) && score >= 6) {
+                        tierCandidates.merge(filmId, score, Math::max);
+                    }
+                }
+                i++;
+            }
+
+            if (!tierCandidates.isEmpty()) {
+                recommendedIds = tierCandidates.entrySet().stream()
+                        .sorted(Map.Entry.<Long, Integer>comparingByValue().reversed()
+                                .thenComparing(Map.Entry.comparingByKey()))
+                        .map(Map.Entry::getKey)
+                        .toList();
                 break;
             }
         }
@@ -445,13 +467,12 @@ public class FilmDbStorage implements FilmStorage {
                 .map(id -> "?")
                 .collect(Collectors.joining(", "));
         String filmsSql = BASE_FILM_SELECT + "WHERE f.film_id IN (" + placeholders + ")";
-
         List<Film> films = jdbcTemplate.query(filmsSql, filmRowMapper, recommendedIds.toArray());
         enrichFilms(films);
 
         Map<Long, Integer> orderMap = new HashMap<>();
-        for (int i = 0; i < recommendedIds.size(); i++) {
-            orderMap.put(recommendedIds.get(i), i);
+        for (int idx = 0; idx < recommendedIds.size(); idx++) {
+            orderMap.put(recommendedIds.get(idx), idx);
         }
         films.sort(Comparator.comparingInt(f -> orderMap.getOrDefault(f.getId(), Integer.MAX_VALUE)));
 
