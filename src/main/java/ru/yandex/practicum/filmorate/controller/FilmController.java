@@ -76,4 +76,5 @@ public class FilmController {
     public List<Film> getCommon(@RequestParam Long userId, @RequestParam Long friendId) {
         return filmService.getCommonFilms(userId, friendId);
     }
+
 }

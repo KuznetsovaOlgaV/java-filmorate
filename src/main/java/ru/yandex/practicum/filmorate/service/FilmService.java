@@ -194,4 +194,5 @@ public class FilmService {
         filmStorage.removeRating(filmId, userId);
         eventService.removeLikeEvent(userId, filmId);
     }
+
 }
