@@ -181,18 +181,13 @@ public class FilmService {
     }
 
     public void addRating(Long filmId, Long userId, double rating) {
-        if (rating < 1.0 || rating > 10.0) {
+        if (rating < MIN_RATING || rating > MAX_RATING) {
             throw new ValidationException("Оценка должна быть от 1 до 10");
         }
         checkFilmExists(filmId);
         checkUserExists(userId);
-
-        boolean isNew = filmStorage.upsertRating(filmId, userId, rating);
-        if (isNew) {
-            eventService.addLikeEvent(userId, filmId);
-        } else {
-            eventService.updateLikeEvent(userId, filmId);
-        }
+        filmStorage.upsertRating(filmId, userId, rating);
+        eventService.addLikeEvent(userId, filmId);
     }
 
     public void removeRating(Long filmId, Long userId) {
