@@ -50,4 +50,5 @@ public class Film {
 
     @Builder.Default
     private Double rating = 0.0;
+
 }
