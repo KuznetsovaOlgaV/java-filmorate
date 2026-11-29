@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.service.FilmService;
+import ru.yandex.practicum.filmorate.exception.ValidationException;
 
 import java.util.List;
 
@@ -37,8 +38,8 @@ public class FilmController {
     @PutMapping("/{id}/like/{userId}")
     public void addLike(@PathVariable Long id,
                         @PathVariable Long userId,
-                        @RequestParam Integer rate) {
-        filmService.addRating(id, userId, rate);
+                        @RequestParam(required = false, defaultValue = "10") String rate) {
+        filmService.addRating(id, userId, parseRating(rate));
     }
 
     @DeleteMapping("/{id}/like/{userId}")
@@ -75,6 +76,21 @@ public class FilmController {
     @GetMapping("/common")
     public List<Film> getCommon(@RequestParam Long userId, @RequestParam Long friendId) {
         return filmService.getCommonFilms(userId, friendId);
+    }
+
+    @PutMapping("/{id}/like/{userId}/{mark}")
+    public void addLikeWithMark(@PathVariable Long id,
+                                @PathVariable Long userId,
+                                @PathVariable String mark) {
+        filmService.addRating(id, userId, parseRating(mark));
+    }
+
+    private int parseRating(String rawRating) {
+        try {
+            return Integer.parseInt(rawRating);
+        } catch (NumberFormatException e) {
+            throw new ValidationException("Оценка должна быть целым числом от 1 до 10");
+        }
     }
 
 }

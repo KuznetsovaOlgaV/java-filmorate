@@ -170,4 +170,14 @@ public class InMemoryFilmStorage implements FilmStorage {
                 .orElse(0.0);
         film.setRating(avg);
     }
+
+    @Override
+    public List<Film> getDirectorFilms(Long directorId, String sortBy) {
+        throw new UnsupportedOperationException("getDirectorFilms не поддерживается в InMemoryFilmStorage");
+    }
+
+    @Override
+    public List<Film> getCommon(Long userId, Long friendId) {
+        throw new UnsupportedOperationException("getCommon не поддерживается в InMemoryFilmStorage");
+    }
 }

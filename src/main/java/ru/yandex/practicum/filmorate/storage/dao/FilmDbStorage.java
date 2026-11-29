@@ -149,22 +149,17 @@ public class FilmDbStorage implements FilmStorage {
                 "(SELECT COUNT(*) FROM film_ratings r WHERE r.film_id = f.film_id) DESC, " +
                 "f.film_id ASC");
 
-        List<Film> films = jdbcTemplate.query(
-                sql.toString(),
-                ps -> {
-                    if (count != null) {
-                        ps.setMaxRows(count);
-                    }
-                    for (int i = 0; i < params.size(); i++) {
-                        ps.setObject(i + 1, params.get(i));
-                    }
-                },
-                filmRowMapper
-        );
+        if (count != null && count > 0) {
+            sql.append(" LIMIT ?");
+            params.add(count);
+        }
+
+        List<Film> films = jdbcTemplate.query(sql.toString(), filmRowMapper, params.toArray());
         enrichFilms(films);
         return films;
     }
 
+    @Override
     public List<Film> getDirectorFilms(Long directorId, String sortBy) {
         String orderBy = SORT_BY_YEAR.equals(sortBy)
                 ? "ORDER BY EXTRACT(YEAR FROM f.release_date) ASC, f.film_id ASC"
@@ -180,7 +175,7 @@ public class FilmDbStorage implements FilmStorage {
         return films;
     }
 
-
+    @Override
     public List<Film> getCommon(Long userId, Long friendId) {
         String sql = BASE_FILM_SELECT +
                 "WHERE f.film_id IN (" +
@@ -188,8 +183,9 @@ public class FilmDbStorage implements FilmStorage {
                 "  INTERSECT " +
                 "  SELECT film_id FROM film_ratings WHERE user_id = ?" +
                 ") " +
-                "ORDER BY rating DESC, f.film_id ASC";
-
+                "ORDER BY rating DESC, " +
+                "(SELECT COUNT(*) FROM film_ratings r WHERE r.film_id = f.film_id) DESC, " +
+                "f.film_id ASC";
         List<Film> films = jdbcTemplate.query(sql, filmRowMapper, userId, friendId);
         enrichFilms(films);
         return films;
@@ -306,8 +302,9 @@ public class FilmDbStorage implements FilmStorage {
 
         String sql = BASE_FILM_SELECT +
                 "WHERE " + String.join(" OR ", conditions) + " " +
-                "ORDER BY rating DESC, f.film_id ASC";
-
+                "ORDER BY rating DESC, " +
+                "(SELECT COUNT(*) FROM film_ratings r WHERE r.film_id = f.film_id) DESC, " +
+                "f.film_id ASC";
         List<Film> films = jdbcTemplate.query(sql, filmRowMapper, params.toArray());
         enrichFilms(films);
         return films;
@@ -334,6 +331,9 @@ public class FilmDbStorage implements FilmStorage {
             int rating = rs.getInt("rating");
             Film film = filmMap.get(filmId);
             if (film != null) {
+                if (film.getRatings() == null) {
+                    film.setRatings(new HashMap<>());
+                }
                 film.getRatings().put(userId, rating);
             }
         }, filmMap.keySet().toArray());

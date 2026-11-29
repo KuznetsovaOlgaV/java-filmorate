@@ -53,15 +53,15 @@ public class UserService {
     public void addFriend(Long userId, Long friendId) {
         checkUserExists(userId);
         checkUserExists(friendId);
-        eventService.addFriendEvent(userId, friendId);
         userStorage.addFriend(userId, friendId);
+        eventService.addFriendEvent(userId, friendId);
     }
 
     public void removeFriend(Long userId, Long friendId) {
         checkUserExists(userId);
         checkUserExists(friendId);
-        eventService.removeFriendEvent(userId, friendId);
         userStorage.removeFriend(userId, friendId);
+        eventService.removeFriendEvent(userId, friendId);
     }
 
     public List<User> getFriends(Long userId) {

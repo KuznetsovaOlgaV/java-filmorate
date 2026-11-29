@@ -77,8 +77,8 @@ public class FilmService {
 
     public List<Film> getDirectorFilms(Long directorId, String sortBy) {
         checkDirectorExists(directorId);
-        if (!SORT_BY_YEAR.equals(sortBy) && !SORT_BY_LIKES.equals(sortBy)) {
-            throw new ValidationException("Некорректный параметр сортировки sortBy: " + sortBy);
+        if (!SORT_BY_YEAR.equals(sortBy) && !SORT_BY_LIKES.equals(sortBy) && !SORT_BY_RATING.equals(sortBy)) {
+            throw new ValidationException("Некорректный параметр сортировки: " + sortBy);
         }
         return filmStorage.getDirectorFilms(directorId, sortBy);
     }

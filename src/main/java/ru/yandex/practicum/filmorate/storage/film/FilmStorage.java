@@ -25,4 +25,8 @@ public interface FilmStorage {
     void removeRating(Long filmId, Long userId);
 
     List<Film> getRecommendations(Long userId);
+
+    List<Film> getDirectorFilms(Long directorId, String sortBy);
+
+    List<Film> getCommon(Long userId, Long friendId);
 }
