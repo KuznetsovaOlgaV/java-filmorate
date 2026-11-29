@@ -19,10 +19,11 @@ public class EventDbStorage implements EventStorage {
 
     @Override
     public List<Event> getEventsByUserId(Long id) {
-        String sql = "SELECT e.event_id, e.timestamp, e.user_id, e.event_type, e.operation, e.entity_user_id," +
-                "e.entity_film_id, e.entity_review_id " +
+        String sql = "SELECT e.event_id, e.timestamp, e.user_id, e.event_type, e.operation, " +
+                "e.entity_user_id, e.entity_film_id, e.entity_review_id " +
                 "FROM events e " +
-                "WHERE e.user_id = ?";
+                "WHERE e.user_id = ? " +
+                "ORDER BY e.event_id ASC";
         return jdbcTemplate.query(sql, eventRowMapper, id);
     }
 
