@@ -8,18 +8,24 @@ import ru.yandex.practicum.filmorate.model.Mpa;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.LinkedHashSet;
+import java.sql.Date;
+import java.util.HashMap;
 
 @Component
 public class FilmRowMapper implements RowMapper<Film> {
     @Override
     public Film mapRow(ResultSet rs, int rowNum) throws SQLException {
+        Date releaseDate = rs.getDate("release_date");
         Film film = Film.builder()
                 .id(rs.getLong("film_id"))
                 .name(rs.getString("name"))
                 .description(rs.getString("description"))
-                .releaseDate(rs.getDate("release_date").toLocalDate())
+                .releaseDate(releaseDate != null ? releaseDate.toLocalDate() : null)
                 .duration(rs.getInt("duration"))
+                .rating(rs.getDouble("rating"))
                 .genres(new LinkedHashSet<>())
+                .directors(new LinkedHashSet<>())
+                .ratings(new HashMap<>())
                 .build();
 
         int mpaId = rs.getInt("mpa_rating_id");
@@ -31,7 +37,6 @@ public class FilmRowMapper implements RowMapper<Film> {
                     .build();
             film.setMpa(mpa);
         }
-
         return film;
     }
 }

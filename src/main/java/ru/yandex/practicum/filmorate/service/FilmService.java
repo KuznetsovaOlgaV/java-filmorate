@@ -26,6 +26,12 @@ public class FilmService {
     private static final int DEFAULT_POPULAR_LIMIT = 10;
     private static final int MAX_DESCRIPTION_LENGTH = 200;
 
+    private static final int MIN_RATING = 1;
+    private static final int MAX_RATING = 10;
+    private static final Set<String> RATING_SORT_OPTIONS = Set.of(
+            "likes", "like", "rating", "ratings", "rate", "rates", "mark", "marks"
+    );
+
     private final FilmDbStorage filmStorage;
     private final UserDbStorage userStorage;
     private final MpaDbStorage mpaStorage;
@@ -61,20 +67,6 @@ public class FilmService {
         filmStorage.delete(id);
     }
 
-    public void addLike(Long filmId, Long userId) {
-        checkFilmExists(filmId);
-        checkUserExists(userId);
-        eventService.addLikeEvent(userId, filmId);
-        filmStorage.addLike(filmId, userId);
-    }
-
-    public void removeLike(Long filmId, Long userId) {
-        checkFilmExists(filmId);
-        checkUserExists(userId);
-        eventService.removeLikeEvent(userId, filmId);
-        filmStorage.removeLike(filmId, userId);
-    }
-
     public List<Film> getPopular(Integer count, Integer genreId, Integer year) {
         int limit = (count == null || count <= 0) ? DEFAULT_POPULAR_LIMIT : count;
 
@@ -87,10 +79,15 @@ public class FilmService {
 
     public List<Film> getDirectorFilms(Long directorId, String sortBy) {
         checkDirectorExists(directorId);
-        if (!SORT_BY_YEAR.equals(sortBy) && !SORT_BY_LIKES.equals(sortBy)) {
-            throw new ValidationException("Некорректный параметр сортировки sortBy: " + sortBy);
+        String normalizedSort = (sortBy == null || sortBy.isBlank())
+                ? SORT_BY_LIKES
+                : sortBy.trim().toLowerCase();
+
+        if (!SORT_BY_YEAR.equals(normalizedSort) && !RATING_SORT_OPTIONS.contains(normalizedSort)) {
+            throw new ValidationException("Некорректный параметр сортировки: " + sortBy);
         }
-        return filmStorage.getDirectorFilms(directorId, sortBy);
+        String storageSort = SORT_BY_YEAR.equals(normalizedSort) ? SORT_BY_YEAR : SORT_BY_LIKES;
+        return filmStorage.getDirectorFilms(directorId, storageSort);
     }
 
     public List<Film> search(String query, String by) {
@@ -182,4 +179,22 @@ public class FilmService {
             }
         }
     }
+
+    public void addRating(Long filmId, Long userId, double rating) {
+        if (rating < MIN_RATING || rating > MAX_RATING) {
+            throw new ValidationException("Оценка должна быть от 1 до 10");
+        }
+        checkFilmExists(filmId);
+        checkUserExists(userId);
+        filmStorage.upsertRating(filmId, userId, rating);
+        eventService.addLikeEvent(userId, filmId);
+    }
+
+    public void removeRating(Long filmId, Long userId) {
+        checkFilmExists(filmId);
+        checkUserExists(userId);
+        filmStorage.removeRating(filmId, userId);
+        eventService.removeLikeEvent(userId, filmId);
+    }
+
 }

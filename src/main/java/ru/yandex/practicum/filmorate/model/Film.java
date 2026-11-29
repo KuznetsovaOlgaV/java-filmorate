@@ -9,10 +9,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import ru.yandex.practicum.filmorate.validator.MinimumDate;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDate;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 
 @Data
@@ -39,11 +41,16 @@ public class Film {
     private Mpa mpa;
 
     @Builder.Default
-    private Set<Long> likes = new HashSet<>();
-
-    @Builder.Default
     private Set<Genre> genres = new LinkedHashSet<>();
 
     @Builder.Default
     private Set<Director> directors = new LinkedHashSet<>();
+
+    @Builder.Default
+    private Map<Long, Double> ratings = new HashMap<>();
+
+    @JsonProperty("rate")
+    @Builder.Default
+    private Double rating = 0.0;
+
 }

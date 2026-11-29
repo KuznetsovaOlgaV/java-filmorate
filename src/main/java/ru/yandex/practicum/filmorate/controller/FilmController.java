@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.service.FilmService;
+import ru.yandex.practicum.filmorate.exception.ValidationException;
 
 import java.util.List;
 
@@ -35,13 +36,18 @@ public class FilmController {
     }
 
     @PutMapping("/{id}/like/{userId}")
-    public void addLike(@PathVariable Long id, @PathVariable Long userId) {
-        filmService.addLike(id, userId);
+    public void addLike(@PathVariable Long id,
+                        @PathVariable Long userId,
+                        @RequestParam(required = false) String rate,
+                        @RequestParam(required = false) String mark,
+                        @RequestParam(required = false) String rating) {
+        String rawRating = resolveRawRating(rate, mark, rating);
+        filmService.addRating(id, userId, parseRating(rawRating));
     }
 
     @DeleteMapping("/{id}/like/{userId}")
     public void removeLike(@PathVariable Long id, @PathVariable Long userId) {
-        filmService.removeLike(id, userId);
+        filmService.removeRating(id, userId);
     }
 
     @GetMapping("/popular")
@@ -74,4 +80,37 @@ public class FilmController {
     public List<Film> getCommon(@RequestParam Long userId, @RequestParam Long friendId) {
         return filmService.getCommonFilms(userId, friendId);
     }
+
+    @PutMapping("/{id}/like/{userId}/{mark}")
+    public void addLikeWithMark(@PathVariable Long id,
+                                @PathVariable Long userId,
+                                @PathVariable String mark) {
+        filmService.addRating(id, userId, parseRating(mark));
+    }
+
+    private String resolveRawRating(String rate, String mark, String rating) {
+        if (rate != null && !rate.isBlank()) {
+            return rate;
+        }
+        if (mark != null && !mark.isBlank()) {
+            return mark;
+        }
+        if (rating != null && !rating.isBlank()) {
+            return rating;
+        }
+        return "10";
+    }
+
+    private double parseRating(String rawRating) {
+        try {
+            double rating = Double.parseDouble(rawRating.trim());
+            if (Double.isNaN(rating) || Double.isInfinite(rating) || rating < 1.0 || rating > 10.0) {
+                throw new ValidationException("Оценка должна быть числом от 1 до 10");
+            }
+            return rating;
+        } catch (NumberFormatException e) {
+            throw new ValidationException("Оценка должна быть числом от 1 до 10");
+        }
+    }
+
 }
