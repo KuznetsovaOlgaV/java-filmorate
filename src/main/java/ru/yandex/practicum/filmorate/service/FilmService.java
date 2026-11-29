@@ -180,9 +180,9 @@ public class FilmService {
         }
     }
 
-    public void addRating(Long filmId, Long userId, Integer rating) {
-        if (rating == null || rating < MIN_RATING || rating > MAX_RATING) {
-            throw new ValidationException("Оценка должна быть в диапазоне от 1 до 10");
+    public void addRating(Long filmId, Long userId, double rating) {
+        if (rating < 1.0 || rating > 10.0) {
+            throw new ValidationException("Оценка должна быть от 1 до 10");
         }
         checkFilmExists(filmId);
         checkUserExists(userId);

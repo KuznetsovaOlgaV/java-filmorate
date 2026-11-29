@@ -323,11 +323,10 @@ public class FilmDbStorage implements FilmStorage {
                 .collect(Collectors.toMap(Film::getId, f -> f));
         String inSql = String.join(",", Collections.nCopies(films.size(), "?"));
         String sql = "SELECT film_id, user_id, rating FROM film_ratings WHERE film_id IN (" + inSql + ")";
-
         jdbcTemplate.query(sql, rs -> {
             long filmId = rs.getLong("film_id");
             long userId = rs.getLong("user_id");
-            int rating = rs.getInt("rating");
+            double rating = rs.getDouble("rating");
             Film film = filmMap.get(filmId);
             if (film != null) {
                 if (film.getRatings() == null) {
@@ -351,7 +350,7 @@ public class FilmDbStorage implements FilmStorage {
     }
 
     @Override
-    public boolean upsertRating(Long filmId, Long userId, int rating) {
+    public boolean upsertRating(Long filmId, Long userId, double rating) {
         String updateSql = "UPDATE film_ratings SET rating = ? WHERE film_id = ? AND user_id = ?";
         int updated = jdbcTemplate.update(updateSql, rating, filmId, userId);
         if (updated == 0) {
@@ -370,16 +369,16 @@ public class FilmDbStorage implements FilmStorage {
 
     @Override
     public List<Film> getRecommendations(Long userId) {
-        Map<Long, Map<Long, Integer>> allRatings = new HashMap<>();
+        Map<Long, Map<Long, Double>> allRatings = new HashMap<>();
         String sql = "SELECT user_id, film_id, rating FROM film_ratings";
         jdbcTemplate.query(sql, rs -> {
             long uId = rs.getLong("user_id");
             long fId = rs.getLong("film_id");
-            int rating = rs.getInt("rating");
+            double rating = rs.getDouble("rating");
             allRatings.computeIfAbsent(uId, k -> new HashMap<>()).put(fId, rating);
         });
 
-        Map<Long, Integer> targetRatings = allRatings.get(userId);
+        Map<Long, Double> targetRatings = allRatings.get(userId);
         if (targetRatings == null || targetRatings.isEmpty()) {
             return List.of();
         }
@@ -393,23 +392,21 @@ public class FilmDbStorage implements FilmStorage {
             if (otherId == userId) {
                 continue;
             }
-            Map<Long, Integer> otherRatings = entry.getValue();
+            Map<Long, Double> otherRatings = entry.getValue();
             int commonCount = 0;
             double diffSum = 0.0;
-
             for (var targetEntry : targetRatings.entrySet()) {
-                Integer otherScore = otherRatings.get(targetEntry.getKey());
+                Double otherScore = otherRatings.get(targetEntry.getKey());
                 if (otherScore != null) {
                     commonCount++;
-                    int targetScore = targetEntry.getValue();
+                    double targetScore = targetEntry.getValue();
                     double diff = Math.abs(targetScore - otherScore);
-                    if ((targetScore >= 6) != (otherScore >= 6)) {
+                    if ((targetScore > 5.0) != (otherScore > 5.0)) {
                         diff += 5.0;
                     }
                     diffSum += diff;
                 }
             }
-
             if (commonCount > 0) {
                 double avgDiff = diffSum / commonCount;
                 if (avgDiff <= 4.0) {
@@ -432,26 +429,23 @@ public class FilmDbStorage implements FilmStorage {
         int i = 0;
         while (i < similarUsers.size()) {
             UserSimilarity anchor = similarUsers.get(i);
-            Map<Long, Integer> tierCandidates = new HashMap<>();
-
+            Map<Long, Double> tierCandidates = new HashMap<>();
             while (i < similarUsers.size()
                     && Double.compare(similarUsers.get(i).avgDiff(), anchor.avgDiff()) == 0
                     && similarUsers.get(i).commonCount() == anchor.commonCount()) {
-
-                Map<Long, Integer> candidateRatings = allRatings.get(similarUsers.get(i).userId());
+                Map<Long, Double> candidateRatings = allRatings.get(similarUsers.get(i).userId());
                 for (var e : candidateRatings.entrySet()) {
                     Long filmId = e.getKey();
-                    Integer score = e.getValue();
-                    if (!targetRatings.containsKey(filmId) && score >= 6) {
+                    Double score = e.getValue();
+                    if (!targetRatings.containsKey(filmId) && score > 5.0) {
                         tierCandidates.merge(filmId, score, Math::max);
                     }
                 }
                 i++;
             }
-
             if (!tierCandidates.isEmpty()) {
                 recommendedIds = tierCandidates.entrySet().stream()
-                        .sorted(Map.Entry.<Long, Integer>comparingByValue().reversed()
+                        .sorted(Map.Entry.<Long, Double>comparingByValue().reversed()
                                 .thenComparing(Map.Entry.comparingByKey()))
                         .map(Map.Entry::getKey)
                         .toList();
@@ -475,7 +469,6 @@ public class FilmDbStorage implements FilmStorage {
             orderMap.put(recommendedIds.get(idx), idx);
         }
         films.sort(Comparator.comparingInt(f -> orderMap.getOrDefault(f.getId(), Integer.MAX_VALUE)));
-
         return films;
     }
 

@@ -73,7 +73,7 @@ public class InMemoryFilmStorage implements FilmStorage {
     }
 
     @Override
-    public boolean upsertRating(Long filmId, Long userId, int rating) {
+    public boolean upsertRating(Long filmId, Long userId, double rating) {
         Film film = films.get(filmId);
         if (film == null) {
             return false;
@@ -97,16 +97,16 @@ public class InMemoryFilmStorage implements FilmStorage {
 
     @Override
     public List<Film> getRecommendations(Long userId) {
-        Map<Long, Integer> targetRatings = new HashMap<>();
-        Map<Long, Map<Long, Integer>> otherUsersRatings = new HashMap<>();
+        Map<Long, Double> targetRatings = new HashMap<>();
+        Map<Long, Map<Long, Double>> otherUsersRatings = new HashMap<>();
 
         for (Film film : films.values()) {
             if (film.getRatings() == null) {
                 continue;
             }
-            for (Map.Entry<Long, Integer> entry : film.getRatings().entrySet()) {
+            for (Map.Entry<Long, Double> entry : film.getRatings().entrySet()) {
                 Long raterId = entry.getKey();
-                Integer score = entry.getValue();
+                Double score = entry.getValue();
                 if (Objects.equals(raterId, userId)) {
                     targetRatings.put(film.getId(), score);
                 } else {
@@ -121,15 +121,14 @@ public class InMemoryFilmStorage implements FilmStorage {
             return Collections.emptyList();
         }
 
-        record Neighbor(Long userId, double avgDiff, int commonCount) {
-        }
+        record Neighbor(Long userId, double avgDiff, int commonCount) { }
 
         List<Neighbor> neighbors = new ArrayList<>();
-        for (Map.Entry<Long, Map<Long, Integer>> entry : otherUsersRatings.entrySet()) {
+        for (Map.Entry<Long, Map<Long, Double>> entry : otherUsersRatings.entrySet()) {
             int commonCount = 0;
             double diffSum = 0.0;
-            for (Map.Entry<Long, Integer> filmRating : entry.getValue().entrySet()) {
-                Integer targetScore = targetRatings.get(filmRating.getKey());
+            for (Map.Entry<Long, Double> filmRating : entry.getValue().entrySet()) {
+                Double targetScore = targetRatings.get(filmRating.getKey());
                 if (targetScore != null) {
                     commonCount++;
                     diffSum += Math.abs(targetScore - filmRating.getValue());
@@ -144,10 +143,10 @@ public class InMemoryFilmStorage implements FilmStorage {
                 .thenComparing(Comparator.comparingInt(Neighbor::commonCount).reversed()));
 
         for (Neighbor neighbor : neighbors) {
-            Map<Long, Integer> neighborRatings = otherUsersRatings.get(neighbor.userId());
+            Map<Long, Double> neighborRatings = otherUsersRatings.get(neighbor.userId());
             List<Film> recommended = neighborRatings.entrySet().stream()
                     .filter(e -> !targetRatings.containsKey(e.getKey()) && e.getValue() >= 6)
-                    .sorted(Map.Entry.<Long, Integer>comparingByValue().reversed())
+                    .sorted(Map.Entry.<Long, Double>comparingByValue().reversed())
                     .map(e -> films.get(e.getKey()))
                     .filter(Objects::nonNull)
                     .collect(Collectors.toList());
@@ -165,7 +164,7 @@ public class InMemoryFilmStorage implements FilmStorage {
             return;
         }
         double avg = film.getRatings().values().stream()
-                .mapToInt(Integer::intValue)
+                .mapToDouble(Double::doubleValue)
                 .average()
                 .orElse(0.0);
         film.setRating(avg);

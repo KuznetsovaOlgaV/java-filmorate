@@ -100,9 +100,9 @@ create table if not exists events (
 create table if not exists film_ratings (
     film_id BIGINT not null,
     user_id BIGINT not null,
-    rating int not null,
+    rating DOUBLE PRECISION not null,
     primary key (film_id, user_id),
-    constraint chk_film_ratings_range check (rating between 1 and 10),
+    constraint chk_film_ratings_range check (rating >= 1 and rating <= 10),
     constraint fk_film_ratings_film foreign key (film_id) references films(film_id) on delete cascade,
     constraint fk_film_ratings_user foreign key (user_id) references users(user_id) on delete cascade
 );

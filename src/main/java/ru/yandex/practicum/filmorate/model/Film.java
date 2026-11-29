@@ -47,7 +47,7 @@ public class Film {
     private Set<Director> directors = new LinkedHashSet<>();
 
     @Builder.Default
-    private Map<Long, Integer> ratings = new HashMap<>();
+    private Map<Long, Double> ratings = new HashMap<>();
 
     @JsonProperty("rate")
     @Builder.Default

@@ -101,11 +101,15 @@ public class FilmController {
         return "10";
     }
 
-    private int parseRating(String rawRating) {
+    private double parseRating(String rawRating) {
         try {
-            return Integer.parseInt(rawRating);
+            double rating = Double.parseDouble(rawRating.trim());
+            if (Double.isNaN(rating) || Double.isInfinite(rating) || rating < 1.0 || rating > 10.0) {
+                throw new ValidationException("Оценка должна быть числом от 1 до 10");
+            }
+            return rating;
         } catch (NumberFormatException e) {
-            throw new ValidationException("Оценка должна быть целым числом от 1 до 10");
+            throw new ValidationException("Оценка должна быть числом от 1 до 10");
         }
     }
 

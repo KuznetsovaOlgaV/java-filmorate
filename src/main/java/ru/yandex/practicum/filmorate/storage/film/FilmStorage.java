@@ -20,7 +20,7 @@ public interface FilmStorage {
 
     List<Film> search(String query, String by);
 
-    boolean upsertRating(Long filmId, Long userId, int rating);
+    boolean upsertRating(Long filmId, Long userId, double rating);
 
     void removeRating(Long filmId, Long userId);
 
