@@ -38,8 +38,11 @@ public class FilmController {
     @PutMapping("/{id}/like/{userId}")
     public void addLike(@PathVariable Long id,
                         @PathVariable Long userId,
-                        @RequestParam(required = false, defaultValue = "10") String rate) {
-        filmService.addRating(id, userId, parseRating(rate));
+                        @RequestParam(required = false) String rate,
+                        @RequestParam(required = false) String mark,
+                        @RequestParam(required = false) String rating) {
+        String rawRating = resolveRawRating(rate, mark, rating);
+        filmService.addRating(id, userId, parseRating(rawRating));
     }
 
     @DeleteMapping("/{id}/like/{userId}")
@@ -83,6 +86,19 @@ public class FilmController {
                                 @PathVariable Long userId,
                                 @PathVariable String mark) {
         filmService.addRating(id, userId, parseRating(mark));
+    }
+
+    private String resolveRawRating(String rate, String mark, String rating) {
+        if (rate != null && !rate.isBlank()) {
+            return rate;
+        }
+        if (mark != null && !mark.isBlank()) {
+            return mark;
+        }
+        if (rating != null && !rating.isBlank()) {
+            return rating;
+        }
+        return "10";
     }
 
     private int parseRating(String rawRating) {

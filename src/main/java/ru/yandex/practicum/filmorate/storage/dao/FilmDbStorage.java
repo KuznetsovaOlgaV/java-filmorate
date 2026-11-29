@@ -161,15 +161,14 @@ public class FilmDbStorage implements FilmStorage {
 
     @Override
     public List<Film> getDirectorFilms(Long directorId, String sortBy) {
-        String orderBy = SORT_BY_YEAR.equals(sortBy)
+        boolean sortByYear = sortBy != null && SORT_BY_YEAR.equalsIgnoreCase(sortBy.trim());
+        String orderBy = sortByYear
                 ? "ORDER BY EXTRACT(YEAR FROM f.release_date) ASC, f.film_id ASC"
                 : "ORDER BY rating DESC, (SELECT COUNT(*) FROM film_ratings r WHERE r.film_id = f.film_id) DESC, f.film_id ASC";
-
         String sql = BASE_FILM_SELECT +
                 "JOIN film_directors fd ON f.film_id = fd.film_id " +
                 "WHERE fd.director_id = ? " +
                 orderBy;
-
         List<Film> films = jdbcTemplate.query(sql, filmRowMapper, directorId);
         enrichFilms(films);
         return films;

@@ -28,7 +28,9 @@ public class FilmService {
 
     private static final int MIN_RATING = 1;
     private static final int MAX_RATING = 10;
-    private static final String SORT_BY_RATING = "rating";
+    private static final Set<String> RATING_SORT_OPTIONS = Set.of(
+            "likes", "like", "rating", "ratings", "rate", "rates", "mark", "marks"
+    );
 
     private final FilmDbStorage filmStorage;
     private final UserDbStorage userStorage;
@@ -77,10 +79,15 @@ public class FilmService {
 
     public List<Film> getDirectorFilms(Long directorId, String sortBy) {
         checkDirectorExists(directorId);
-        if (!SORT_BY_YEAR.equals(sortBy) && !SORT_BY_LIKES.equals(sortBy) && !SORT_BY_RATING.equals(sortBy)) {
+        String normalizedSort = (sortBy == null || sortBy.isBlank())
+                ? SORT_BY_LIKES
+                : sortBy.trim().toLowerCase();
+
+        if (!SORT_BY_YEAR.equals(normalizedSort) && !RATING_SORT_OPTIONS.contains(normalizedSort)) {
             throw new ValidationException("Некорректный параметр сортировки: " + sortBy);
         }
-        return filmStorage.getDirectorFilms(directorId, sortBy);
+        String storageSort = SORT_BY_YEAR.equals(normalizedSort) ? SORT_BY_YEAR : SORT_BY_LIKES;
+        return filmStorage.getDirectorFilms(directorId, storageSort);
     }
 
     public List<Film> search(String query, String by) {

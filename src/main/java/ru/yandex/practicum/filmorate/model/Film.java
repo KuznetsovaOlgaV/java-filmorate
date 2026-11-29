@@ -9,6 +9,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import ru.yandex.practicum.filmorate.validator.MinimumDate;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -48,6 +49,7 @@ public class Film {
     @Builder.Default
     private Map<Long, Integer> ratings = new HashMap<>();
 
+    @JsonProperty("rate")
     @Builder.Default
     private Double rating = 0.0;
 
