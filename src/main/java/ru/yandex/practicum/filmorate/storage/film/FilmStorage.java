@@ -25,5 +25,4 @@ public interface FilmStorage {
     void removeRating(Long filmId, Long userId);
 
     List<Film> getRecommendations(Long userId);
-
 }

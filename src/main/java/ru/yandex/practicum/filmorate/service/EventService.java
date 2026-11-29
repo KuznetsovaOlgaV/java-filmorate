@@ -68,5 +68,4 @@ public class EventService {
     public void updateLikeEvent(Long userId, Long filmId) {
         putFilmEvent(userId, EventType.LIKE, Operation.UPDATE, filmId);
     }
-
 }
